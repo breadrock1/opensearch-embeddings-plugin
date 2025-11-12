@@ -1,6 +1,7 @@
 
 # intellij files
 .idea/
+.run/
 *.iml
 *.ipr
 *.iws

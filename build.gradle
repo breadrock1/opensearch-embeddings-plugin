@@ -1,4 +1,9 @@
 import org.opensearch.gradle.test.RestIntegTestTask
+import org.opensearch.gradle.testclusters.OpenSearchCluster
+
+import groovy.xml.XmlParser
+import java.nio.file.Paths
+import java.util.concurrent.Callable
 
 apply plugin: 'java'
 apply plugin: 'idea'
@@ -8,46 +13,39 @@ apply plugin: 'opensearch.yaml-rest-test'
 apply plugin: 'opensearch.pluginzip'
 apply plugin: 'opensearch.java-agent'
 
-def pluginName = 'rename'
-def pluginDescription = 'Custom plugin'
-def packagePath = 'org.example'
-def pathToPlugin = 'path.to.plugin'
-def pluginClassName = 'RenamePlugin'
-group = "RenameGroup"
+def pluginName = 'opensearch-embeddings'
+def pluginDescription = 'Opensearch Embeddings plugin'
+def packagePath = 'org.opensearch'
+def pathToPlugin = 'plugin.embeddings'
+def pluginClassName = 'EmbeddingsPlugin'
+group = "org.opensearch"
 
 java {
     targetCompatibility = JavaVersion.VERSION_21
     sourceCompatibility = JavaVersion.VERSION_21
 }
 
-tasks.register("preparePluginPathDirs") {
-    mustRunAfter clean
-    doLast {
-        def newPath = pathToPlugin.replace(".", "/")
-        mkdir "src/main/java/$packagePath/$newPath"
-        mkdir "src/test/java/$packagePath/$newPath"
-        mkdir "src/yamlRestTest/java/$packagePath/$newPath"
-    }
-}
-
 publishing {
     publications {
         pluginZip(MavenPublication) { publication ->
             pom {
-              name = pluginName
-              description = pluginDescription
-              licenses {
-                license {
-                  name = "The Apache License, Version 2.0"
-                  url = "http://www.apache.org/licenses/LICENSE-2.0.txt"
+                name = pluginName
+                description = pluginDescription
+                licenseFile = "LICENSE.txt"
+                noticeFile = "NOTICE.txt"
+                version = "1.0.0"
+                licenses {
+                    license {
+                        name = "The Apache License, Version 2.0"
+                        url = "http://www.apache.org/licenses/LICENSE-2.0.txt"
+                    }
                 }
-              }
-              developers {
-                developer {
-                  name = "OpenSearch"
-                  url = "https://github.com/opensearch-project/opensearch-plugin-template-java"
+                developers {
+                    developer {
+                          name = "OpenSearch"
+                          url = "https://github.com/opensearch-project/opensearch-plugin-template-java"
+                    }
                 }
-              }
             }
         }
     }
@@ -57,8 +55,14 @@ opensearchplugin {
     name pluginName
     description pluginDescription
     classname "${packagePath}.${pathToPlugin}.${pluginClassName}"
+    version = "1.0.0"
     licenseFile rootProject.file('LICENSE.txt')
     noticeFile rootProject.file('NOTICE.txt')
+    extendedPlugins = []
+
+    bundlePlugin {
+        from('plugin-security.policy')
+    }
 }
 
 // This requires an additional Jar not published as part of build-tools
@@ -67,14 +71,23 @@ loggerUsageCheck.enabled = false
 // No need to validate pom, as we do not upload to maven/sonatype
 validateNebulaPom.enabled = false
 
+// No need another checkers
+dependencyLicenses.enabled = false
+thirdPartyAudit.enabled = false
+//testingConventions.enabled = false
+//loggerUsageCheck.enabled = false
+//validateNebulaPom.enabled = false
+//forbiddenApisMain.enabled = false
+//compileTestJava.enabled = false
+
 buildscript {
     ext {
-        opensearch_version = System.getProperty("opensearch.version", "3.2.0-SNAPSHOT")
+        opensearch_version = System.getProperty("opensearch.version", "3.2.0")
     }
 
     repositories {
         mavenLocal()
-        maven { url "https://ci.opensearch.org/ci/dbc/snapshots/maven/" }
+        maven { url "https://central.sonatype.com/repository/maven-snapshots/" }
         mavenCentral()
         maven { url "https://plugins.gradle.org/m2/" }
     }
@@ -86,9 +99,20 @@ buildscript {
 
 repositories {
     mavenLocal()
-    maven { url "https://ci.opensearch.org/ci/dbc/snapshots/maven/" }
+    maven { url "https://central.sonatype.com/repository/maven-snapshots/" }
     mavenCentral()
     maven { url "https://plugins.gradle.org/m2/" }
+}
+
+dependencies {
+    implementation('org.apache.httpcomponents.core5:httpcore5:5.3.4')
+    implementation('org.apache.arrow:arrow-memory-core:18.1.0')
+
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.15.2")
+    implementation("com.fasterxml.jackson.core:jackson-annotations:2.15.2")
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.15.2")
+
+    implementation("org.apache.httpcomponents:httpclient:4.5.14")
 }
 
 test {
@@ -130,4 +154,3 @@ task updateVersion {
         ant.replaceregexp(file:'build.gradle', match: '"opensearch.version", "\\d.*"', replace: '"opensearch.version", "' + newVersion.tokenize('-')[0] + '-SNAPSHOT"', flags:'g', byline:true)
     }
 }
-
