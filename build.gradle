@@ -106,7 +106,7 @@ repositories {
 
 dependencies {
     implementation('org.apache.httpcomponents.core5:httpcore5:5.3.4')
-    implementation('org.apache.arrow:arrow-memory-core:18.1.0')
+    implementation('org.apache.arrow:arrow-memory-core:18.3.0')
 
     implementation("com.fasterxml.jackson.core:jackson-databind:2.15.2")
     implementation("com.fasterxml.jackson.core:jackson-annotations:2.15.2")
